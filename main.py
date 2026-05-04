@@ -4,14 +4,13 @@ load_dotenv()
 
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
+from langchain_core.messages import HumanMessage
 from langchain_tavily import TavilySearch
 
 from schemas import AgentResponse
 
-tools = [TavilySearch()]
 llm = ChatOpenAI(model="gpt-4o")
-
-
+tools = [TavilySearch(max_results=5)]  # add the search tool to the tools list
 agent = create_agent(
     model=llm,
     tools=tools,
@@ -21,15 +20,10 @@ agent = create_agent(
 
 def main():
     result = agent.invoke(
-        {
-            "messages": [
-                {
-                    "role": "user",
-                    "content": "search for 3 job postings for an ai engineer using langchain in the bay area on linkedin and list their details",
-                }
-            ]
-        }
+        {"messages": [HumanMessage(content="search for 3 jobs in langchain on linkedin")]}
     )
+
+    # print(result)
     # Access structured response from the agent
     structured = result.get("structured_response", None)
     print(structured if structured is not None else result)
