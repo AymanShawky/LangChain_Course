@@ -1,114 +1,85 @@
-# ReAct Search Agent - Step by Step Tutorial
+# RAG Tutorial with LangChain
 
-This branch demonstrates how to **gradually build a ReAct (Reasoning + Acting) agent** using LangChain. Each commit introduces a new concept, showing you the evolution from a basic agent to a modern, production-ready implementation.
+A step-by-step tutorial demonstrating how to build a Retrieval Augmented Generation (RAG) system using LangChain, OpenAI, and Pinecone.
 
-## What is ReAct?
+## Overview
 
-ReAct is an agent architecture that combines **reasoning** (thinking about what to do) with **acting** (executing tools). The agent follows a loop:
+This tutorial progressively builds a complete RAG pipeline:
 
-```
-Question → Thought → Action → Observation → ... → Final Answer
-```
+1. **Document Ingestion** - Load, chunk, embed, and store documents in a vector database
+2. **Naive RAG** - Implement a basic retrieval chain using manual function calls
+3. **LCEL RAG** - Refactor to use LangChain Expression Language for a cleaner, more powerful approach
 
-## Commit Progression
+## Tutorial Progression
 
-Follow the commits in order to learn how to build a ReAct agent step by step:
+Follow the commits in order to learn RAG concepts incrementally:
 
-| # | Commit | Description | Key Concepts |
-|---|--------|-------------|--------------|
-| 1 | `151040b` - **react search agent** | Basic ReAct agent setup using LangChain Classic with Tavily search tool | - Project initialization with `uv`<br>- `create_react_agent` from langchain-classic<br>- Using `hub.pull()` for the standard ReAct prompt<br>- `AgentExecutor` for running the agent loop<br>- Tavily search as the tool |
-| 2 | `b7d3f9c` - **added output parsing** | Add structured output parsing with Pydantic models | - Custom Pydantic schemas (`AgentResponse`, `Source`)<br>- `PydanticOutputParser` for parsing agent output<br>- Custom ReAct prompt with format instructions<br>- Chaining with `RunnableLambda` to extract and parse output |
-| 3 | `cc7b496` - **refactor output parsing to use structured output** | Replace manual parsing with `with_structured_output` | - `llm.with_structured_output()` method<br>- Cleaner approach to structured responses<br>- Simplified chain without manual parser |
-| 4 | `6e20937` - **migrate to langchain v0.1 create_agent API** | Modernize to LangChain v0.1 with new `create_agent` API | - New `create_agent` from `langchain.agents`<br>- Built-in `response_format` parameter<br>- Message-based invocation<br>- Simplified code (~50% reduction) |
+| Step | Commit    | Description                                                                                                                                     |
+| ---- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | `598dee4` | **Initial Setup** - Project structure with dependencies (LangChain, OpenAI, Pinecone), sample data, and basic configuration                     |
+| 2    | `2e34caf` | **Add Imports** - Import LangChain components for document processing: TextLoader, CharacterTextSplitter, OpenAIEmbeddings, PineconeVectorStore |
+| 3    | `9066596` | **Document Ingestion Pipeline** - Complete ingestion: load text documents, split into chunks, generate embeddings, store in Pinecone            |
+| 4    | `5b0c33f` | **Naive RAG Implementation** - Manual step-by-step retrieval chain demonstrating core RAG concepts without LCEL                                 |
+| 5    | `5e4d009` | **LCEL-Based RAG** - Declarative retrieval chain using LangChain Expression Language with streaming, async, and composability                   |
 
-## How to Use This Tutorial
+## Key Components
 
-### Option 1: Checkout Each Commit
-```bash
-# Start from the first commit
-git checkout 151040b
+### Ingestion (`ingestion.py`)
 
-# Move to the next commit
-git checkout b7d3f9c
+- **TextLoader**: Load documents from text files
+- **CharacterTextSplitter**: Split documents into manageable chunks (1000 chars)
+- **OpenAIEmbeddings**: Convert text chunks to vector embeddings
+- **PineconeVectorStore**: Store and index vectors for similarity search
 
-# Continue through each commit...
-```
+### Retrieval (`main.py`)
 
-### Option 2: View Diffs Between Commits
-```bash
-# See what changed between commits
-git diff 151040b b7d3f9c  # Basic → Output Parsing
-git diff b7d3f9c cc7b496  # Output Parsing → Structured Output
-git diff cc7b496 6e20937  # Structured Output → Modern API
-```
+- **Raw LLM**: Direct query to LLM (no context) - baseline comparison
+- **Naive RAG**: Manual retrieval → format → prompt → LLM pipeline
+- **LCEL RAG**: Declarative chain using `|` operator with built-in streaming/async
 
-## Architecture Overview
+## Setup
 
-```mermaid
-flowchart LR
-    A[User Query] --> B[LLM]
-    B --> C{Thought}
-    C --> D[Action]
-    D --> E[Tool: Tavily Search]
-    E --> F[Observation]
-    F --> G{Done?}
-    G -->|No| C
-    G -->|Yes| H[Final Answer]
-    H --> I[Structured Response]
-
-    subgraph ReAct Loop
-        C --> D --> E --> F --> G
-    end
-
-    style A fill:#e1f5fe
-    style I fill:#c8e6c9
-    style ReAct Loop fill:#fff3e0
-```
-
-### ReAct Loop Explained
-
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant A as Agent LLM
-    participant T as Tool Tavily
-
-    U->>A: Question: Find AI engineer jobs
-
-    loop ReAct Loop
-        A->>A: Thought: I need to search for jobs
-        A->>T: Action: search AI engineer langchain bay area
-        T-->>A: Observation: Found 3 job postings...
-        A->>A: Thought: I have enough information
-    end
-
-    A->>U: Final Answer: Here are 3 jobs...
-```
-
-## Getting Started
+1. Install dependencies:
 
 ```bash
-# Install dependencies
 uv sync
-
-# Set up environment variables
-cp .env.example .env
-# Add your OPENAI_API_KEY and TAVILY_API_KEY
-
-# Run the agent
-uv run python main.py
 ```
 
-## Key Files
+2. Set environment variables:
 
-| File | Purpose |
-|------|---------|
-| `main.py` | Main agent implementation |
-| `schemas.py` | Pydantic models for structured output |
-| `prompt.py` | Custom ReAct prompt template (commits 2-3) |
+```bash
+OPENAI_API_KEY=your_openai_key
+PINECONE_API_KEY=your_pinecone_key
+INDEX_NAME=your_index_name
+```
 
-## Requirements
+3. Run ingestion to populate the vector store:
 
-- Python 3.12+
-- OpenAI API key
-- Tavily API key
+```bash
+python ingestion.py
+```
+
+4. Run the RAG pipeline:
+
+```bash
+python main.py
+```
+
+## Why LCEL?
+
+The tutorial demonstrates two approaches to building RAG:
+
+| Feature          | Naive Approach        | LCEL Approach         |
+| ---------------- | --------------------- | --------------------- |
+| Code style       | Imperative            | Declarative           |
+| Streaming        | Manual implementation | Built-in `.stream()`  |
+| Async            | Manual implementation | Built-in `.ainvoke()` |
+| Composability    | Limited               | Pipe operator `\|`    |
+| Batch processing | Manual loops          | Built-in `.batch()`   |
+
+## Technologies
+
+- **LangChain** - Framework for building LLM applications
+- **OpenAI** - Embeddings and chat completions
+- **Pinecone** - Vector database for similarity search
+- **Python** - 3.12+
